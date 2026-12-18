@@ -499,6 +499,14 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
           />
         )}
 
+        {activeTab === 'challenges' && (
+  <ChallengesView
+    tasks={data.tasks ?? []}
+    busyAction={busyAction}
+    onActivateTemplate={handleStartChallenge}
+  />
+)}
+
         
 
         {activeTab === 'history' && (

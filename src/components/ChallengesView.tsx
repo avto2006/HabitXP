@@ -34,6 +34,21 @@ interface TemplateHabitItem {
 
 const STORAGE_KEY = 'habitxp_challenge_progress_v1';
 
+const FALLBACK_DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  LIGHT: 'მსუბუქი',
+  STANDARD: 'სტანდარტული',
+  INTENSE: 'ინტენსიური',
+};
+
+function getDifficultyLabel(difficulty: unknown): string {
+  const key = (typeof difficulty === 'string' ? difficulty : 'STANDARD') as Difficulty;
+  return (
+    (DIFFICULTY_LABELS && DIFFICULTY_LABELS[key]) ||
+    FALLBACK_DIFFICULTY_LABELS[key] ||
+    'სტანდარტული'
+  );
+}
+
 function loadChallengeProgress(): Record<string, ChallengeProgressEntry> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -57,22 +72,38 @@ function getTemplateXpReward(template: ChallengeTemplate): number {
   return 0;
 }
 
+function getTemplateDurationDays(template: ChallengeTemplate): number {
+  const raw = template as unknown as Record<string, unknown>;
+  if (typeof raw.durationDays === 'number' && raw.durationDays > 0) {
+    return raw.durationDays;
+  }
+  if (typeof raw.duration === 'number' && raw.duration > 0) {
+    return raw.duration;
+  }
+  return 30;
+}
+
 function getTemplateHabits(template: ChallengeTemplate): TemplateHabitItem[] {
   const raw = template as unknown as Record<string, unknown>;
   const list = raw.habits ?? raw.tasks ?? raw.items;
   if (!Array.isArray(list)) return [];
 
-  return list.map((item) => {
-    if (typeof item === 'string') {
-      return { title: item, difficulty: template.difficulty };
-    }
-    const obj = (item ?? {}) as Record<string, unknown>;
-    const diff = (obj.difficulty as Difficulty | undefined) ?? template.difficulty;
-    return {
-      title: typeof obj.title === 'string' ? obj.title : '',
-      difficulty: diff,
-    };
-  });
+  return list
+    .map((item) => {
+      if (typeof item === 'string') {
+        return { title: item, difficulty: template.difficulty ?? 'STANDARD' };
+      }
+      const obj = (item ?? {}) as Record<string, unknown>;
+      const diff =
+        (typeof obj.difficulty === 'string' ? (obj.difficulty as Difficulty) : undefined) ??
+        template.difficulty ??
+        'STANDARD';
+      return {
+        title: typeof obj.title === 'string' ? obj.title : '',
+        difficulty: diff,
+      };
+    })
+    .filter((h) => h.title.trim().length > 0);
 }
 
 function getTaskTemplateId(task: HabitTask): string | undefined {
@@ -83,8 +114,8 @@ function getTaskTemplateId(task: HabitTask): string | undefined {
 }
 
 export function ChallengesView({
-  tasks,
-  busyAction,
+  tasks = [],
+  busyAction = false,
   onActivateTemplate,
 }: ChallengesViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('ყველა');
@@ -93,6 +124,16 @@ export function ChallengesView({
   const [progressMap, setProgressMap] = useState<Record<string, ChallengeProgressEntry>>(
     () => loadChallengeProgress(),
   );
+
+  const safeTemplates = useMemo(
+    () =>
+      Array.isArray(CHALLENGE_TEMPLATES)
+        ? CHALLENGE_TEMPLATES.filter((t): t is ChallengeTemplate => Boolean(t && t.id))
+        : [],
+    [],
+  );
+
+  const safeTasks = useMemo(() => (Array.isArray(tasks) ? tasks : []), [tasks]);
 
   useEffect(() => {
     try {
@@ -104,69 +145,73 @@ export function ChallengesView({
 
   const categories = useMemo(() => {
     const set = new Set<string>(['ყველა']);
-    CHALLENGE_TEMPLATES.forEach((t) => {
+    safeTemplates.forEach((t) => {
       if (t.category) set.add(t.category);
     });
     return Array.from(set);
-  }, []);
+  }, [safeTemplates]);
 
   const activeTemplateIds = useMemo(() => {
     const active = new Set<string>();
-    for (const task of tasks) {
+    for (const task of safeTasks) {
       const tplId = getTaskTemplateId(task);
       if (tplId) active.add(tplId);
     }
     return active;
-  }, [tasks]);
+  }, [safeTasks]);
 
   const filteredTemplates = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return CHALLENGE_TEMPLATES.filter((template) => {
+    return safeTemplates.filter((template) => {
       if (selectedCategory !== 'ყველა' && template.category !== selectedCategory) {
         return false;
       }
       if (!q) return true;
       const desc = getTemplateDescription(template).toLowerCase();
       const habits = getTemplateHabits(template);
+      const title = typeof template.title === 'string' ? template.title.toLowerCase() : '';
+      const category = typeof template.category === 'string' ? template.category.toLowerCase() : '';
       return (
-        template.title.toLowerCase().includes(q) ||
+        title.includes(q) ||
         desc.includes(q) ||
-        template.category.toLowerCase().includes(q) ||
+        category.includes(q) ||
         habits.some((h) => h.title.toLowerCase().includes(q))
       );
     });
-  }, [selectedCategory, searchQuery]);
+  }, [safeTemplates, selectedCategory, searchQuery]);
 
   const totalPotentialXp = useMemo(
-    () => CHALLENGE_TEMPLATES.reduce((sum, t) => sum + getTemplateXpReward(t), 0),
-    [],
+    () => safeTemplates.reduce((sum, t) => sum + getTemplateXpReward(t), 0),
+    [safeTemplates],
   );
 
   const weeklyCompletionPct = useMemo(() => {
-    if (tasks.length === 0) return 0;
-    const done = tasks.filter((t) => t.completedToday).length;
-    return Math.round((done / tasks.length) * 100);
-  }, [tasks]);
+    if (safeTasks.length === 0) return 0;
+    const done = safeTasks.filter((t) => t.completedToday).length;
+    return Math.round((done / safeTasks.length) * 100);
+  }, [safeTasks]);
 
   const selectedTemplate = useMemo(
-    () => CHALLENGE_TEMPLATES.find((t) => t.id === activeTemplateId) ?? null,
-    [activeTemplateId],
+    () => safeTemplates.find((t) => t.id === activeTemplateId) ?? null,
+    [safeTemplates, activeTemplateId],
   );
 
   const getCompletedDays = (template: ChallengeTemplate) => {
+    const duration = getTemplateDurationDays(template);
     const saved = progressMap[template.id]?.completedDays;
     if (typeof saved === 'number') {
-      return Math.min(template.durationDays, Math.max(0, saved));
+      return Math.min(duration, Math.max(0, saved));
     }
     return activeTemplateIds.has(template.id) ? 1 : 0;
   };
 
   const handleStartOrAdd = (template: ChallengeTemplate) => {
+    const duration = getTemplateDurationDays(template);
     const current = getCompletedDays(template);
     setProgressMap((prev) => ({
       ...prev,
       [template.id]: {
-        completedDays: Math.min(template.durationDays, Math.max(1, current)),
+        completedDays: Math.min(duration, Math.max(1, current)),
         lastUpdated: new Date().toISOString(),
       },
     }));
@@ -174,8 +219,9 @@ export function ChallengesView({
   };
 
   const handleStepDay = (template: ChallengeTemplate, delta: number) => {
+    const duration = getTemplateDurationDays(template);
     const current = getCompletedDays(template);
-    const next = Math.min(template.durationDays, Math.max(0, current + delta));
+    const next = Math.min(duration, Math.max(0, current + delta));
     setProgressMap((prev) => ({
       ...prev,
       [template.id]: {
@@ -235,11 +281,11 @@ export function ChallengesView({
             <Activity className="h-4 w-4 text-emerald-300" />
             <span>აქტიური ჩელენჯები:</span>
             <strong className="tabular-nums text-emerald-300">
-              {activeTemplateIds.size} / {CHALLENGE_TEMPLATES.length}
+              {activeTemplateIds.size} / {safeTemplates.length}
             </strong>
           </div>
           <div className="flex items-center gap-1">
-            {CHALLENGE_TEMPLATES.map((t) => (
+            {safeTemplates.map((t) => (
               <span
                 key={t.id}
                 className={`h-2 w-2 rounded-full ${
@@ -281,11 +327,9 @@ export function ChallengesView({
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredTemplates.map((template) => {
             const isActive = activeTemplateIds.has(template.id);
+            const duration = getTemplateDurationDays(template);
             const completedDays = getCompletedDays(template);
-            const pct =
-              template.durationDays > 0
-                ? Math.round((completedDays / template.durationDays) * 100)
-                : 0;
+            const pct = duration > 0 ? Math.round((completedDays / duration) * 100) : 0;
             const description = getTemplateDescription(template);
             const xpReward = getTemplateXpReward(template);
             const habits = getTemplateHabits(template);
@@ -299,11 +343,11 @@ export function ChallengesView({
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                     <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#1B1136]/80 px-2 py-0.5 tabular-nums text-purple-100">
                       <Calendar className="h-3 w-3 text-violet-300" />
-                      {template.durationDays} დღე
+                      {duration} დღე
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-lg border border-violet-300/25 bg-violet-500/20 px-2 py-0.5 text-violet-200">
                       <Flame className="h-3 w-3 text-orange-300" />
-                      {DIFFICULTY_LABELS[template.difficulty]}
+                      {getDifficultyLabel(template.difficulty)}
                     </span>
                     {xpReward > 0 && (
                       <span className="rounded-lg border border-amber-300/35 bg-amber-400/15 px-2 py-0.5 tabular-nums text-amber-200">
@@ -346,7 +390,7 @@ export function ChallengesView({
                         {pct}% დასრულებული
                       </span>
                       <span className="text-purple-200/70">
-                        {completedDays} / {template.durationDays} დღე
+                        {completedDays} / {duration} დღე
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1B1136]">
@@ -371,7 +415,7 @@ export function ChallengesView({
                             <span>{habit.title}</span>
                           </span>
                           <span className="shrink-0 rounded border border-white/10 bg-[#1B1136]/80 px-1.5 py-0.5 text-[10px] font-semibold text-purple-200/80">
-                            {DIFFICULTY_LABELS[habit.difficulty]}
+                            {getDifficultyLabel(habit.difficulty)}
                           </span>
                         </li>
                       ))}
@@ -424,7 +468,9 @@ export function ChallengesView({
                   <Layers className="h-4 w-4 text-violet-300" />
                   <span>{selectedTemplate.category}</span>
                   <span>•</span>
-                  <span className="tabular-nums">{selectedTemplate.durationDays} დღე</span>
+                  <span className="tabular-nums">
+                    {getTemplateDurationDays(selectedTemplate)} დღე
+                  </span>
                 </div>
                 <h3 className="mt-1 text-xl font-bold">{selectedTemplate.title}</h3>
               </div>
@@ -448,7 +494,8 @@ export function ChallengesView({
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-purple-200">ჩელენჯის დღეების პროგრესი</span>
                 <span className="font-bold tabular-nums text-emerald-300">
-                  {getCompletedDays(selectedTemplate)} / {selectedTemplate.durationDays} დღე
+                  {getCompletedDays(selectedTemplate)} / {getTemplateDurationDays(selectedTemplate)}{' '}
+                  დღე
                 </span>
               </div>
               <div className="mt-3 flex items-center gap-2">
@@ -477,7 +524,7 @@ export function ChallengesView({
                   className="flex items-center justify-between rounded-lg border border-white/10 bg-[#170D30]/80 px-3 py-2"
                 >
                   <span>{h.title}</span>
-                  <span className="text-violet-200">{DIFFICULTY_LABELS[h.difficulty]}</span>
+                  <span className="text-violet-200">{getDifficultyLabel(h.difficulty)}</span>
                 </li>
               ))}
             </ul>
