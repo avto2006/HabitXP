@@ -13,7 +13,7 @@ interface NavbarProps {
 
 const NAV_TABS: { id: NavTab; label: string }[] = [
   { id: 'dashboard', label: 'დაშბორდი' },
-  { id: 'challenges', label: 'ჩელენჯები' },
+  { id: 'challenges', label: 'ჩვევები' },
   { id: 'store', label: 'XP PLUS მაღაზია' },
   { id: 'history', label: 'ისტორია / PDF' },
 ];
@@ -35,7 +35,7 @@ export function Navbar({
             <span className="text-xl font-bold tracking-tight text-white">HabitXP</span>
           </div>
 
-          <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1.5">
+          <nav aria-label="მთავარი ნავიგაცია" className="flex flex-wrap items-center gap-1.5">
             {NAV_TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -43,7 +43,7 @@ export function Navbar({
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange(tab.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                  className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
                     active
                       ? 'bg-[#6C42C8] text-white shadow-sm shadow-purple-950/50'
                       : 'text-purple-200/80 hover:bg-white/10 hover:text-white'
@@ -61,7 +61,7 @@ export function Navbar({
             <button
               type="button"
               onClick={onOpenGoalModal}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25"
             >
               <Target className="h-3.5 w-3.5 text-amber-300" />
               <span>მიზანი</span>
@@ -69,16 +69,16 @@ export function Navbar({
           )}
 
           <div
-            title="სტრიკი (Streak)"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-amber-300"
+            title="სტრიკი (დღეები ზედიზედ)"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold tabular-nums text-amber-300"
           >
             <Flame className="h-4 w-4 text-amber-400" />
             <span>{stats.streakDays}</span>
           </div>
 
           <div
-            title="ტემპერატურა (Heat)"
-            className={`inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold ${
+            title="ტემპერატურა"
+            className={`inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold tabular-nums ${
               stats.temperature >= 95
                 ? 'text-orange-300'
                 : stats.temperature >= 60
@@ -91,8 +91,8 @@ export function Navbar({
           </div>
 
           <div
-            title="დაცვის ფარები (Shields)"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-sky-300"
+            title="დაცვის ფარები"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-bold tabular-nums text-sky-300"
           >
             <Shield className="h-4 w-4 text-sky-400" />
             <span>{stats.shields}</span>
@@ -100,7 +100,7 @@ export function Navbar({
 
           <div
             title="დასახარჯი XP ბალანსი"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-extrabold text-amber-200"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-extrabold tabular-nums text-amber-200"
           >
             <Sparkles className="h-4 w-4 text-amber-300" />
             <span>{stats.xpBalance}</span>
@@ -111,7 +111,7 @@ export function Navbar({
             onClick={onSignOut}
             disabled={signingOut}
             title="გასვლა"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-purple-100 transition hover:bg-white/20 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-purple-100 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {signingOut ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -47,12 +47,23 @@ export async function calculateDynamicXp(
   streakDays: number,
   temperature: number,
 ): Promise<XpCalcResponse> {
+  const local = calculateDynamicXpLocal(difficulty, streakDays, temperature);
   const remote = await postJavaApi<XpCalcResponse>('/api/engine/xp', {
     difficulty,
     streakDays,
     temperature,
   });
-  return remote ?? calculateDynamicXpLocal(difficulty, streakDays, temperature);
+
+  if (
+    remote &&
+    typeof remote.earnedXp === 'number' &&
+    Number.isFinite(remote.earnedXp) &&
+    remote.earnedXp > 0
+  ) {
+    return remote;
+  }
+
+  return local;
 }
 
 export async function completeDay(
@@ -82,7 +93,7 @@ export async function completeDay(
     purchasedRewardsToday: purchasedLabels,
   });
 
-  if (remote) {
+  if (remote?.nextState) {
     const goalBonusAwarded = Math.max(
       0,
       remote.nextState.xpBalance - state.xpBalance,

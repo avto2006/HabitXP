@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
@@ -10,6 +10,7 @@ import {
   simulateMissedDay,
 } from '../services/habitEngineClient';
 import {
+  calculateDynamicXpLocal,
   clampTemperature,
   normalizeStreakGoal,
 } from '../services/habitEngineLocal';
@@ -54,11 +55,17 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const dataRef = useRef<AppPersistedData>(data);
+  dataRef.current = data;
+
   useEffect(() => {
     let active = true;
     loadUserAppData(user)
       .then((loaded) => {
-        if (active) setData(loaded);
+        if (active) {
+          dataRef.current = loaded;
+          setData(loaded);
+        }
       })
       .finally(() => {
         if (active) setLoadingData(false);
@@ -77,6 +84,7 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
   const updateAndPersist = (updater: (prev: AppPersistedData) => AppPersistedData) => {
     setData((prev) => {
       const next = updater(prev);
+      dataRef.current = next;
       void saveUserAppData(user, next);
       return next;
     });
@@ -144,50 +152,85 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
   };
 
   const handleToggleTask = async (taskId: string) => {
-    const target = data.tasks.find((t) => t.id === taskId);
+    const current = dataRef.current;
+    const target = current.tasks.find((t) => t.id === taskId);
     if (!target) return;
 
     if (!target.completedToday) {
-      const xpCalc = await calculateDynamicXp(
+      const localCalc = calculateDynamicXpLocal(
         target.difficulty,
-        data.stats.streakDays,
-        data.stats.temperature,
+        current.stats.streakDays,
+        current.stats.temperature,
       );
-      updateAndPersist((prev) => ({
-        ...prev,
-        xpEarnedToday: prev.xpEarnedToday + xpCalc.earnedXp,
-        stats: {
-          ...prev.stats,
-          xpBalance: prev.stats.xpBalance + xpCalc.earnedXp,
-          temperature: clampTemperature(prev.stats.temperature + 5),
-        },
-        tasks: prev.tasks.map((t) =>
-          t.id === taskId
-            ? { ...t, completedToday: true, awardedXpToday: xpCalc.earnedXp }
-            : t,
-        ),
-      }));
+      const remoteCalc = await calculateDynamicXp(
+        target.difficulty,
+        current.stats.streakDays,
+        current.stats.temperature,
+      );
+      const earnedXp =
+        remoteCalc.earnedXp > 0 ? remoteCalc.earnedXp : localCalc.earnedXp;
+
+      let applied = false;
+      updateAndPersist((prev) => {
+        const latestTask = prev.tasks.find((t) => t.id === taskId);
+        if (!latestTask || latestTask.completedToday) return prev;
+        applied = true;
+
+        return {
+          ...prev,
+          xpEarnedToday: prev.xpEarnedToday + earnedXp,
+          stats: {
+            ...prev.stats,
+            xpBalance: prev.stats.xpBalance + earnedXp,
+            temperature: clampTemperature(prev.stats.temperature + 5),
+          },
+          tasks: prev.tasks.map((t) =>
+            t.id === taskId
+              ? { ...t, completedToday: true, awardedXpToday: earnedXp }
+              : t,
+          ),
+        };
+      });
+
+      if (applied) {
+        setToast(`+${earnedXp} XP დაემატა!`);
+      }
     } else {
-      const refund = target.awardedXpToday;
-      updateAndPersist((prev) => ({
+      const fallbackRefund = target.awardedXpToday;
+      updateAndPersist((prev) => {
+        const latestTask = prev.tasks.find((t) => t.id === taskId);
+        if (!latestTask || !latestTask.completedToday) return prev;
+        const refund = Math.max(0, latestTask.awardedXpToday || fallbackRefund);
+
+        return {
+          ...prev,
+          xpEarnedToday: Math.max(0, prev.xpEarnedToday - refund),
+          stats: {
+            ...prev.stats,
+            xpBalance: Math.max(0, prev.stats.xpBalance - refund),
+          },
+          tasks: prev.tasks.map((t) =>
+            t.id === taskId ? { ...t, completedToday: false, awardedXpToday: 0 } : t,
+          ),
+        };
+      });
+    }
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    updateAndPersist((prev) => {
+      const removed = prev.tasks.find((t) => t.id === taskId);
+      const refund = removed?.completedToday ? Math.max(0, removed.awardedXpToday) : 0;
+      return {
         ...prev,
         xpEarnedToday: Math.max(0, prev.xpEarnedToday - refund),
         stats: {
           ...prev.stats,
           xpBalance: Math.max(0, prev.stats.xpBalance - refund),
         },
-        tasks: prev.tasks.map((t) =>
-          t.id === taskId ? { ...t, completedToday: false, awardedXpToday: 0 } : t,
-        ),
-      }));
-    }
-  };
-
-  const handleDeleteTask = (taskId: string) => {
-    updateAndPersist((prev) => ({
-      ...prev,
-      tasks: prev.tasks.filter((t) => t.id !== taskId),
-    }));
+        tasks: prev.tasks.filter((t) => t.id !== taskId),
+      };
+    });
   };
 
   const handleCompleteRecoveryQuest = () => {
@@ -209,17 +252,18 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
   const handleCloseDayAndPdf = async () => {
     setBusyAction(true);
     try {
-      const nextDayNumber = data.reports.length + 1;
-      const purchasedItems = data.purchasedItemsToday ?? [];
-      const dailyEvents = data.dailyEventsToday ?? [];
+      const current = dataRef.current;
+      const nextDayNumber = current.reports.length + 1;
+      const purchasedItems = current.purchasedItemsToday ?? [];
+      const dailyEvents = current.dailyEventsToday ?? [];
 
       const { nextState, report, goalBonusAwarded, achievedGoalTarget } =
-        await completeDay(data.stats, {
+        await completeDay(current.stats, {
           dayNumber: nextDayNumber,
           userEmail: user.email ?? 'avtobagaturia21@gmail.com',
-          tasks: data.tasks,
-          xpEarnedToday: data.xpEarnedToday,
-          xpSpentToday: data.xpSpentToday,
+          tasks: current.tasks,
+          xpEarnedToday: current.xpEarnedToday,
+          xpSpentToday: current.xpSpentToday,
           purchasedItemsToday: purchasedItems,
           dailyEvents,
         });
@@ -264,7 +308,8 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
   const handleSimulateMissedDay = async () => {
     setBusyAction(true);
     try {
-      const res = await simulateMissedDay(data.stats);
+      const current = dataRef.current;
+      const res = await simulateMissedDay(current.stats);
       const missedEvent = res.requiresShieldConfirmation
         ? 'დღის გამოტოვების სიმულაცია (-20% ტემპერატურა, მოთხოვნილია ფარის დადასტურება)'
         : 'დღის გამოტოვების სიმულაცია (-20% ტემპერატურა)';
@@ -319,7 +364,8 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
   const handlePurchaseItem = async (itemId: string, title: string, cost: number) => {
     setBusyAction(true);
     try {
-      const res = await purchaseShopItem(data.stats, itemId, title, cost);
+      const current = dataRef.current;
+      const res = await purchaseShopItem(current.stats, itemId, title, cost);
       setToast(res.message);
       if (!res.success) return;
 
@@ -440,12 +486,7 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
           />
         )}
 
-        {activeTab === 'challenges' && (
-          <ChallengesView
-            activeChallengeIds={data.activeChallengeIds}
-            onStartChallenge={handleStartChallenge}
-          />
-        )}
+       
 
         {activeTab === 'store' && (
           <XpStoreView
@@ -457,6 +498,8 @@ export function HabitXpApp({ user, onSignedOut }: HabitXpAppProps) {
             onAddCustomReward={handleAddCustomReward}
           />
         )}
+
+        
 
         {activeTab === 'history' && (
           <HistoryPdfView reports={data.reports} onDownloadPdf={handleDownloadPdf} />

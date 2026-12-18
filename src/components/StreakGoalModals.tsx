@@ -35,7 +35,7 @@ export function StreakGoalModals({
               type="button"
               onClick={onCloseSelector}
               aria-label="დახურვა"
-              className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 transition hover:bg-purple-50 hover:text-[#4F2B9E]"
+              className="absolute right-4 top-4 cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-purple-50 hover:text-[#4F2B9E]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -49,7 +49,7 @@ export function StreakGoalModals({
                   მიზნის არჩევა
                 </h2>
                 <p className="text-xs text-slate-500">
-                  აირჩიე ზედიზედ დღეების მიზანი და მიიღე XP ბონუსი
+                  აირჩიეთ ზედიზედ დღეების მიზანი და მიიღეთ XP ბონუსი
                 </p>
               </div>
             </div>
@@ -62,7 +62,7 @@ export function StreakGoalModals({
                     key={tier.target}
                     type="button"
                     onClick={() => onSelectGoal(tier.target)}
-                    className="flex w-full items-center justify-between rounded-xl border border-purple-200 bg-[#FAF8FF] px-4 py-3 text-left transition hover:border-[#6C42C8] hover:bg-[#F3EEFF]"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-purple-200 bg-[#FAF8FF] px-4 py-3 text-left transition hover:border-[#6C42C8] hover:bg-[#F3EEFF]"
                   >
                     <div>
                       <div className="text-sm font-bold text-[#3B1D7A]">{tier.label}</div>
@@ -72,7 +72,7 @@ export function StreakGoalModals({
                         </div>
                       )}
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-800">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-extrabold tabular-nums text-amber-800">
                       <Sparkles className="h-3.5 w-3.5" />+{tier.rewardXp} XP
                     </span>
                   </button>
@@ -95,7 +95,7 @@ export function StreakGoalModals({
               type="button"
               onClick={onCloseCelebration}
               aria-label="დახურვა"
-              className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 transition hover:bg-purple-50 hover:text-[#4F2B9E]"
+              className="absolute right-4 top-4 cursor-pointer rounded-lg p-1 text-slate-400 transition hover:bg-purple-50 hover:text-[#4F2B9E]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -108,24 +108,24 @@ export function StreakGoalModals({
               მიზანი შესრულებულია!
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              შენ წარმატებით შეასრულე{' '}
+              თქვენ წარმატებით შეასრულეთ{' '}
               <strong className="text-[#4F2B9E]">{achievedGoal.target} დღე ზედიზედ</strong>{' '}
-              და დაგერიცხა{' '}
-              <strong className="text-emerald-600">+{achievedGoal.rewardXp} XP</strong>!
+              და დაგერიცხათ{' '}
+              <strong className="tabular-nums text-emerald-600">+{achievedGoal.rewardXp} XP</strong>!
             </p>
 
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={onPickNewGoal}
-                className="flex-1 rounded-xl bg-gradient-to-r from-[#4F2B9E] to-[#6C42C8] px-4 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-[#43238A] hover:to-[#5D36B4]"
+                className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-[#4F2B9E] to-[#6C42C8] px-4 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-[#43238A] hover:to-[#5D36B4]"
               >
                 ახალი მიზნის არჩევა
               </button>
               <button
                 type="button"
                 onClick={onCloseCelebration}
-                className="flex-1 rounded-xl border border-purple-200 bg-[#FAF8FF] px-4 py-2.5 text-xs font-bold text-[#4F2B9E] transition hover:bg-purple-100"
+                className="flex-1 cursor-pointer rounded-xl border border-purple-200 bg-[#FAF8FF] px-4 py-2.5 text-xs font-bold text-[#4F2B9E] transition hover:bg-purple-100"
               >
                 დახურვა
               </button>

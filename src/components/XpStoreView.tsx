@@ -1,5 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Award, Flame, Gift, Plus, Shield, ShoppingBag, Sparkles, Ticket } from 'lucide-react';
+import {
+  Award,
+  Flame,
+  Gift,
+  Plus,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Ticket,
+} from 'lucide-react';
 import { SHOP_CATALOG } from '../data/challengeTemplates';
 import type { CustomReward, HabitState, PurchaseRecord } from '../types/habit';
 
@@ -34,28 +43,34 @@ export function XpStoreView({
   };
 
   const renderIcon = (kind: string) => {
-    if (kind === 'shield') return <Shield className="h-5 w-5 text-sky-600" />;
-    if (kind === 'heat') return <Flame className="h-5 w-5 text-orange-500" />;
-    if (kind === 'pass') return <Ticket className="h-5 w-5 text-emerald-600" />;
-    return <Award className="h-5 w-5 text-amber-500" />;
+    if (kind === 'shield') return <Shield className="h-5 w-5 text-sky-300" />;
+    if (kind === 'heat') return <Flame className="h-5 w-5 text-orange-300" />;
+    if (kind === 'pass') return <Ticket className="h-5 w-5 text-violet-200" />;
+    return <Award className="h-5 w-5 text-amber-300" />;
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
+      {/* Header Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-[#2A1B4E]/75 p-5 shadow-[0_16px_45px_rgba(9,4,26,0.45)] backdrop-blur-xl">
         <div>
-          <h1 className="text-2xl font-bold text-white">XP PLUS მაღაზია</h1>
-          <p className="mt-1 text-sm text-purple-200/85">
-            დახარჯე გამომუშავებული XP ქულები ფარებზე, ბუსტებზე, ბეჯებსა და პირად ჯილდოებზე.
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            XP PLUS მაღაზია
+          </h1>
+          <p className="mt-1 text-sm text-purple-200/80">
+            დახარჯეთ გამომუშავებული XP ქულები ფარებზე, ბუსტებზე, ბეჯებსა და პირად ჯილდოებზე.
           </p>
         </div>
-        <div className="flex items-center gap-2 rounded-2xl border border-amber-300/40 bg-amber-400/20 px-4 py-2.5 text-amber-200">
+
+        <div className="flex items-center gap-3 rounded-2xl border border-amber-300/35 bg-[#1B1136]/80 px-4 py-2.5 text-amber-200">
           <Sparkles className="h-5 w-5 text-amber-300" />
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-amber-100/80">
+            <div className="text-[11px] font-medium text-purple-200/75">
               ხელმისაწვდომი ბალანსი
             </div>
-            <div className="text-xl font-extrabold text-white">{stats.xpBalance} XP</div>
+            <div className="text-xl font-extrabold tabular-nums text-amber-300">
+              {stats.xpBalance} XP
+            </div>
           </div>
         </div>
       </div>
@@ -72,26 +87,37 @@ export function XpStoreView({
           return (
             <div
               key={item.id}
-              className="flex flex-col justify-between rounded-2xl border border-purple-200/25 bg-white p-5 text-slate-900 shadow-lg"
+              className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#2A1B4E]/75 p-5 text-white shadow-[0_16px_45px_rgba(9,4,26,0.45)] backdrop-blur-xl transition hover:border-violet-400/40"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EEFF]">
-                    {renderIcon(item.kind)}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#1B1136]/80">
+                      {renderIcon(item.kind)}
+                    </div>
+                    {item.id === 'extra_shield' && (
+                      <span className="rounded-lg border border-sky-300/30 bg-sky-400/15 px-2.5 py-1 text-xs font-bold tabular-nums text-sky-200">
+                        +1 Shield
+                      </span>
+                    )}
                   </div>
-                  <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-900">
+
+                  <span className="rounded-lg border border-amber-300/35 bg-amber-400/15 px-2.5 py-1 text-xs font-extrabold tabular-nums text-amber-200">
                     {item.cost} XP
                   </span>
                 </div>
-                <h2 className="mt-3 text-base font-bold text-[#3B1D7A]">{item.title}</h2>
-                <p className="mt-1 text-xs text-slate-500">{item.description}</p>
+
+                <h2 className="mt-4 text-base font-bold text-white">{item.title}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-purple-200/75">
+                  {item.description}
+                </p>
               </div>
 
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onPurchaseItem(item.id, item.title, item.cost)}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-[#4F2B9E] to-[#6C42C8] px-4 py-2 text-xs font-bold text-white transition hover:from-[#43238A] hover:to-[#5D36B4] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-500"
+                className="mt-5 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(124,58,237,0.4)] transition hover:from-[#8B5CF6] hover:to-[#A855F7] disabled:cursor-not-allowed disabled:border disabled:border-white/10 disabled:bg-[#1B1136]/80 disabled:from-[#1B1136]/80 disabled:to-[#1B1136]/80 disabled:text-purple-200/45 disabled:shadow-none"
               >
                 {isMaxShield
                   ? 'მაქსიმუმი (3/3) შევსებულია'
@@ -108,13 +134,13 @@ export function XpStoreView({
 
       {/* Custom Real-Life Rewards Shelf + Purchase History */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="lg:col-span-7 rounded-2xl border border-white/15 bg-white p-5 text-slate-900 shadow-xl">
+        <section className="rounded-2xl border border-white/15 bg-[#2A1B4E]/75 p-5 text-white shadow-[0_16px_45px_rgba(9,4,26,0.45)] backdrop-blur-xl lg:col-span-7">
           <div className="flex items-center gap-2">
-            <Gift className="h-5 w-5 text-[#4F2B9E]" />
-            <h2 className="text-base font-bold text-[#3B1D7A]">პირადი ჯილდოების თარო</h2>
+            <Gift className="h-5 w-5 text-amber-300" />
+            <h2 className="text-base font-bold text-white">პირადი ჯილდოების თარო</h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
-            დაამატე რეალური ჯილდოები და გამოისყიდე გამომუშავებული XP-ით.
+          <p className="mt-0.5 text-xs text-purple-200/75">
+            დაამატეთ რეალური ჯილდოები და გამოისყიდეთ გამომუშავებული XP-ით.
           </p>
 
           <form onSubmit={handleCreateReward} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
@@ -123,21 +149,24 @@ export function XpStoreView({
               required
               value={rewardTitle}
               onChange={(e) => setRewardTitle(e.target.value)}
-              placeholder="მაგ: 1 საათი თამაში"
-              className="flex-1 rounded-xl border border-purple-200 bg-[#FAF8FF] px-3.5 py-2 text-sm focus:border-[#6C42C8] focus:bg-white focus:outline-none"
+              placeholder="მაგ.: 1 საათი თამაში"
+              className="flex-1 rounded-xl border border-white/15 bg-[#1B1136]/80 px-3.5 py-2 text-sm text-white placeholder:text-purple-200/45 transition focus:border-violet-400 focus:bg-[#231645] focus:outline-none focus:ring-2 focus:ring-violet-500/35"
             />
-            <input
-              type="number"
-              min={10}
-              step={10}
-              required
-              value={rewardCost}
-              onChange={(e) => setRewardCost(e.target.value)}
-              className="w-full sm:w-28 rounded-xl border border-purple-200 bg-[#FAF8FF] px-3 py-2 text-sm focus:border-[#6C42C8] focus:bg-white focus:outline-none"
-            />
+            <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#1B1136]/80 px-3 py-2 sm:w-32">
+              <input
+                type="number"
+                min={10}
+                step={10}
+                required
+                value={rewardCost}
+                onChange={(e) => setRewardCost(e.target.value)}
+                className="w-full bg-transparent text-sm font-semibold tabular-nums text-white focus:outline-none"
+              />
+              <span className="text-xs font-bold text-purple-200/65">XP</span>
+            </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#4F2B9E] px-4 py-2 text-xs font-bold text-white hover:bg-[#6C42C8]"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(124,58,237,0.4)] transition hover:from-[#8B5CF6] hover:to-[#A855F7]"
             >
               <Plus className="h-4 w-4" />
               <span>დამატება</span>
@@ -150,17 +179,21 @@ export function XpStoreView({
               return (
                 <div
                   key={reward.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-purple-100 bg-[#FAF8FF] p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1B1136]/75 p-3"
                 >
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">{reward.title}</div>
-                    <div className="text-xs font-bold text-[#4F2B9E]">{reward.cost} XP</div>
+                    <div className="text-sm font-semibold text-white">{reward.title}</div>
+                    <div className="text-xs font-bold tabular-nums text-amber-300">
+                      {reward.cost} XP
+                    </div>
                   </div>
                   <button
                     type="button"
                     disabled={busyAction || cantAfford}
-                    onClick={() => onPurchaseItem(`custom_${reward.id}`, reward.title, reward.cost)}
-                    className="rounded-xl bg-[#4F2B9E] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#6C42C8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                    onClick={() =>
+                      onPurchaseItem(`custom_${reward.id}`, reward.title, reward.cost)
+                    }
+                    className="cursor-pointer rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9333EA] px-4 py-1.5 text-xs font-bold text-white transition hover:from-[#8B5CF6] hover:to-[#A855F7] disabled:cursor-not-allowed disabled:border disabled:border-white/10 disabled:bg-[#2A1B4E] disabled:from-[#2A1B4E] disabled:to-[#2A1B4E] disabled:text-purple-200/45"
                   >
                     ყიდვა
                   </button>
@@ -170,14 +203,14 @@ export function XpStoreView({
           </div>
         </section>
 
-        <section className="lg:col-span-5 rounded-2xl border border-white/15 bg-white p-5 text-slate-900 shadow-xl">
+        <section className="rounded-2xl border border-white/15 bg-[#2A1B4E]/75 p-5 text-white shadow-[0_16px_45px_rgba(9,4,26,0.45)] backdrop-blur-xl lg:col-span-5">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-[#4F2B9E]" />
-            <h2 className="text-base font-bold text-[#3B1D7A]">ინვენტარი და შესყიდვები</h2>
+            <ShoppingBag className="h-5 w-5 text-violet-300" />
+            <h2 className="text-base font-bold text-white">ინვენტარი და შესყიდვები</h2>
           </div>
 
           {purchaseHistory.length === 0 ? (
-            <p className="mt-4 text-xs text-slate-500">
+            <p className="mt-4 text-xs text-purple-200/70">
               შესყიდვების ისტორია ჯერ ცარიელია.
             </p>
           ) : (
@@ -185,13 +218,17 @@ export function XpStoreView({
               {purchaseHistory.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between rounded-xl border border-purple-100 bg-[#FAF8FF] px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-[#1B1136]/75 px-3 py-2.5 text-xs"
                 >
                   <div>
-                    <div className="font-semibold text-slate-800">{p.title}</div>
-                    <div className="text-[11px] text-slate-400">{p.purchasedAt}</div>
+                    <div className="font-semibold text-white">{p.title}</div>
+                    <div className="text-[11px] tabular-nums text-purple-200/60">
+                      {p.purchasedAt}
+                    </div>
                   </div>
-                  <span className="font-bold text-rose-600">-{p.cost} XP</span>
+                  <span className="rounded-lg border border-rose-400/35 bg-rose-500/15 px-2 py-0.5 font-bold tabular-nums text-rose-200">
+                    -{p.cost} XP
+                  </span>
                 </li>
               ))}
             </ul>

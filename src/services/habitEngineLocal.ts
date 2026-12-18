@@ -58,7 +58,10 @@ export function calculateDynamicXpLocal(
   const baseXp = BASE_XP_BY_DIFFICULTY[difficulty] ?? 30;
   const streakBonus = Math.floor(Math.max(0, streakDays) / 5) * 2;
   const temperatureMultiplier = resolveTemperatureMultiplier(temperature);
-  const earnedXp = Math.round((baseXp + streakBonus) * temperatureMultiplier);
+  const earnedXp = Math.max(
+    1,
+    Math.round((baseXp + streakBonus) * temperatureMultiplier),
+  );
   return { baseXp, streakBonus, temperatureMultiplier, earnedXp };
 }
 
